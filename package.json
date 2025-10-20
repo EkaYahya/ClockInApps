@@ -1,0 +1,32 @@
+{
+  "name": "connectteam-clone",
+  "version": "1.0.0",
+  "description": "A ConnectTeam.com clone PWA built with React, Node.js, and PostgreSQL",
+  "main": "server/index.js",
+  "scripts": {
+    "dev": "concurrently \"npm run server\" \"npm run client\"",
+    "server": "cd server && npm run dev",
+    "client": "cd client && npm start",
+    "build": "cd client && npm run build",
+    "start": "cd server && npm start",
+    "install-all": "npm install && cd server && npm install && cd ../client && npm install",
+    "test": "cd client && npm test",
+    "test:watch": "cd client && npm run test:watch",
+    "test:coverage": "cd client && npm run test:coverage",
+    "test:ci": "cd client && npm run test:ci"
+  },
+  "keywords": [
+    "react",
+    "node",
+    "express",
+    "postgresql",
+    "prisma",
+    "pwa",
+    "workforce-management"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

@@ -1,0 +1,349 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  firstName String
+  lastName  String
+  phone     String?
+  avatar    String?
+  role      UserRole @default(EMPLOYEE)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  createdTeams    Team[]         @relation("TeamCreator")
+  teamMemberships TeamMember[]
+  createdShifts   Shift[]        @relation("ShiftCreator")
+  assignedShifts  ShiftAssignment[]
+  timeEntries     TimeEntry[]
+  createdTasks    Task[]         @relation("TaskCreator")
+  assignedTasks   TaskAssignment[]
+  taskComments    TaskComment[]
+  chatMemberships ChatMember[]
+  sentMessages    Message[]      @relation("MessageSender")
+  receivedMessages Message[]     @relation("MessageReceiver")
+  notifications   Notification[]
+  createdKnowledge Knowledge[]   @relation("KnowledgeCreator")
+  knowledgeComments KnowledgeComment[]
+
+  @@map("users")
+}
+
+model Company {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  logo        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  teams Team[]
+
+  @@map("companies")
+}
+
+model Team {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  color       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Foreign Keys
+  companyId String
+  creatorId  String
+
+  // Relations
+  company    Company        @relation(fields: [companyId], references: [id])
+  creator    User           @relation("TeamCreator", fields: [creatorId], references: [id])
+  members    TeamMember[]
+  shifts     Shift[]
+  tasks      Task[]
+
+  @@map("teams")
+}
+
+model TeamMember {
+  id        String   @id @default(cuid())
+  joinedAt  DateTime @default(now())
+
+  // Foreign Keys
+  teamId String
+  userId String
+
+  // Relations
+  team Team @relation(fields: [teamId], references: [id])
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([teamId, userId])
+  @@map("team_members")
+}
+
+model Shift {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  startTime   DateTime
+  endTime     DateTime
+  location    String?
+  locationLat Float?
+  locationLng Float?
+  color       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Foreign Keys
+  creatorId String
+  teamId    String?
+
+  // Relations
+  creator User             @relation("ShiftCreator", fields: [creatorId], references: [id])
+  team    Team?            @relation(fields: [teamId], references: [id])
+  assignments ShiftAssignment[]
+  timeEntries TimeEntry[]
+
+  @@map("shifts")
+}
+
+model ShiftAssignment {
+  id        String   @id @default(cuid())
+  assignedAt DateTime @default(now())
+
+  // Foreign Keys
+  shiftId String
+  userId  String
+
+  // Relations
+  shift Shift @relation(fields: [shiftId], references: [id])
+  user  User  @relation(fields: [userId], references: [id])
+
+  @@unique([shiftId, userId])
+  @@map("shift_assignments")
+}
+
+model TimeEntry {
+  id          String    @id @default(cuid())
+  startTime   DateTime
+  endTime     DateTime?
+  latitude    Float?
+  longitude   Float?
+  accuracy    Float?
+  note        String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Foreign Keys
+  userId  String
+  shiftId String?
+
+  // Relations
+  user  User   @relation(fields: [userId], references: [id])
+  shift Shift? @relation(fields: [shiftId], references: [id])
+
+  @@map("time_entries")
+}
+
+model Task {
+  id          String     @id @default(cuid())
+  title       String
+  description String?
+  status      TaskStatus @default(TODO)
+  priority    Priority   @default(MEDIUM)
+  dueDate     DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  // Foreign Keys
+  creatorId String
+  assigneeId String?
+  teamId    String?
+
+  // Relations
+  creator User            @relation("TaskCreator", fields: [creatorId], references: [id])
+  assignee User?           @relation(fields: [assigneeId], references: [id])
+  team    Team?            @relation(fields: [teamId], references: [id])
+  assignments TaskAssignment[]
+  comments  TaskComment[]
+
+  @@map("tasks")
+}
+
+model TaskAssignment {
+  id        String   @id @default(cuid())
+  assignedAt DateTime @default(now())
+
+  // Foreign Keys
+  taskId String
+  userId String
+
+  // Relations
+  task Task @relation(fields: [taskId], references: [id])
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([taskId, userId])
+  @@map("task_assignments")
+}
+
+model TaskComment {
+  id        String   @id @default(cuid())
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Foreign Keys
+  taskId String
+  userId String
+
+  // Relations
+  task Task @relation(fields: [taskId], references: [id])
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("task_comments")
+}
+
+model Chat {
+  id        String    @id @default(cuid())
+  name      String?
+  isPrivate Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  // Relations
+  members  ChatMember[]
+  messages Message[]
+
+  @@map("chats")
+}
+
+model ChatMember {
+  id        String   @id @default(cuid())
+  joinedAt  DateTime @default(now())
+
+  // Foreign Keys
+  chatId String
+  userId String
+
+  // Relations
+  chat Chat @relation(fields: [chatId], references: [id])
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([chatId, userId])
+  @@map("chat_members")
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Foreign Keys
+  chatId     String
+  senderId   String
+  receiverId String?
+
+  // Relations
+  chat     Chat     @relation(fields: [chatId], references: [id])
+  sender   User     @relation("MessageSender", fields: [senderId], references: [id])
+  receiver User?    @relation("MessageReceiver", fields: [receiverId], references: [id])
+
+  @@map("messages")
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  title     String
+  content   String
+  type      NotificationType
+  read      Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  // Foreign Keys
+  userId String
+
+  // Relations
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("notifications")
+}
+
+model Knowledge {
+  id          String   @id @default(cuid())
+  title       String
+  content     String
+  category    String?
+  tags        String[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Foreign Keys
+  authorId String
+
+  // Relations
+  author  User                @relation("KnowledgeCreator", fields: [authorId], references: [id])
+  comments KnowledgeComment[]
+
+  @@map("knowledge")
+}
+
+model KnowledgeComment {
+  id        String   @id @default(cuid())
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Foreign Keys
+  knowledgeId String
+  authorId    String
+
+  // Relations
+  knowledge Knowledge @relation(fields: [knowledgeId], references: [id])
+  author    User       @relation(fields: [authorId], references: [id])
+
+  @@map("knowledge_comments")
+}
+
+// Enums
+enum UserRole {
+  ADMIN
+  MANAGER
+  EMPLOYEE
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum NotificationType {
+  ANNOUNCEMENT
+  TASK_ASSIGNED
+  TASK_DUE
+  SHIFT_ASSIGNED
+  SHIFT_REMINDER
+  MESSAGE
+  TIME_ENTRY
+}
