@@ -11,7 +11,12 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "node prisma/seed.js",
     "db:studio": "prisma studio",
-    "db:reset": "prisma migrate reset"
+    "db:reset": "prisma migrate reset",
+    "neon:test": "node scripts/testNeonConnection.js",
+    "neon:migrate": "node scripts/migrateToNeon.js",
+    "neon:restore": "node scripts/restoreFromBackup.js",
+    "neon:backup": "pg_dump \"$DATABASE_URL\" > backups/backup_$(date +%Y%m%d_%H%M%S).sql",
+    "neon:setup": "npm run db:generate && npm run db:migrate && npm run neon:test"
   },
   "keywords": [
     "node",

@@ -23,20 +23,21 @@ model User {
   updatedAt DateTime @updatedAt
 
   // Relations
-  createdTeams    Team[]         @relation("TeamCreator")
-  teamMemberships TeamMember[]
-  createdShifts   Shift[]        @relation("ShiftCreator")
-  assignedShifts  ShiftAssignment[]
-  timeEntries     TimeEntry[]
-  createdTasks    Task[]         @relation("TaskCreator")
-  assignedTasks   TaskAssignment[]
-  taskComments    TaskComment[]
-  chatMemberships ChatMember[]
-  sentMessages    Message[]      @relation("MessageSender")
-  receivedMessages Message[]     @relation("MessageReceiver")
-  notifications   Notification[]
-  createdKnowledge Knowledge[]   @relation("KnowledgeCreator")
-  knowledgeComments KnowledgeComment[]
+  createdTeams        Team[]             @relation("TeamCreator")
+  teamMemberships     TeamMember[]
+  createdShifts       Shift[]            @relation("ShiftCreator")
+  assignedShifts      ShiftAssignment[]
+  timeEntries         TimeEntry[]
+  createdTasks        Task[]             @relation("TaskCreator")
+  assignedTasks       TaskAssignment[]
+  assignedTasksDirect Task[]             @relation("TaskAssignee")
+  taskComments        TaskComment[]
+  chatMemberships     ChatMember[]
+  sentMessages        Message[]          @relation("MessageSender")
+  receivedMessages    Message[]          @relation("MessageReceiver")
+  notifications       Notification[]
+  createdKnowledge    Knowledge[]        @relation("KnowledgeCreator")
+  knowledgeComments   KnowledgeComment[]
 
   @@map("users")
 }
@@ -65,21 +66,21 @@ model Team {
 
   // Foreign Keys
   companyId String
-  creatorId  String
+  creatorId String
 
   // Relations
-  company    Company        @relation(fields: [companyId], references: [id])
-  creator    User           @relation("TeamCreator", fields: [creatorId], references: [id])
-  members    TeamMember[]
-  shifts     Shift[]
-  tasks      Task[]
+  company Company      @relation(fields: [companyId], references: [id])
+  creator User         @relation("TeamCreator", fields: [creatorId], references: [id])
+  members TeamMember[]
+  shifts  Shift[]
+  tasks   Task[]
 
   @@map("teams")
 }
 
 model TeamMember {
-  id        String   @id @default(cuid())
-  joinedAt  DateTime @default(now())
+  id       String   @id @default(cuid())
+  joinedAt DateTime @default(now())
 
   // Foreign Keys
   teamId String
@@ -111,8 +112,8 @@ model Shift {
   teamId    String?
 
   // Relations
-  creator User             @relation("ShiftCreator", fields: [creatorId], references: [id])
-  team    Team?            @relation(fields: [teamId], references: [id])
+  creator     User              @relation("ShiftCreator", fields: [creatorId], references: [id])
+  team        Team?             @relation(fields: [teamId], references: [id])
   assignments ShiftAssignment[]
   timeEntries TimeEntry[]
 
@@ -120,7 +121,7 @@ model Shift {
 }
 
 model ShiftAssignment {
-  id        String   @id @default(cuid())
+  id         String   @id @default(cuid())
   assignedAt DateTime @default(now())
 
   // Foreign Keys
@@ -136,15 +137,15 @@ model ShiftAssignment {
 }
 
 model TimeEntry {
-  id          String    @id @default(cuid())
-  startTime   DateTime
-  endTime     DateTime?
-  latitude    Float?
-  longitude   Float?
-  accuracy    Float?
-  note        String?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id        String    @id @default(cuid())
+  startTime DateTime
+  endTime   DateTime?
+  latitude  Float?
+  longitude Float?
+  accuracy  Float?
+  note      String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
   // Foreign Keys
   userId  String
@@ -168,22 +169,22 @@ model Task {
   updatedAt   DateTime   @updatedAt
 
   // Foreign Keys
-  creatorId String
+  creatorId  String
   assigneeId String?
-  teamId    String?
+  teamId     String?
 
   // Relations
-  creator User            @relation("TaskCreator", fields: [creatorId], references: [id])
-  assignee User?           @relation(fields: [assigneeId], references: [id])
-  team    Team?            @relation(fields: [teamId], references: [id])
+  creator     User             @relation("TaskCreator", fields: [creatorId], references: [id])
+  assignee    User?            @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  team        Team?            @relation(fields: [teamId], references: [id])
   assignments TaskAssignment[]
-  comments  TaskComment[]
+  comments    TaskComment[]
 
   @@map("tasks")
 }
 
 model TaskAssignment {
-  id        String   @id @default(cuid())
+  id         String   @id @default(cuid())
   assignedAt DateTime @default(now())
 
   // Foreign Keys
@@ -216,11 +217,11 @@ model TaskComment {
 }
 
 model Chat {
-  id        String    @id @default(cuid())
+  id        String   @id @default(cuid())
   name      String?
-  isPrivate Boolean   @default(true)
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  isPrivate Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   // Relations
   members  ChatMember[]
@@ -230,8 +231,8 @@ model Chat {
 }
 
 model ChatMember {
-  id        String   @id @default(cuid())
-  joinedAt  DateTime @default(now())
+  id       String   @id @default(cuid())
+  joinedAt DateTime @default(now())
 
   // Foreign Keys
   chatId String
@@ -257,9 +258,9 @@ model Message {
   receiverId String?
 
   // Relations
-  chat     Chat     @relation(fields: [chatId], references: [id])
-  sender   User     @relation("MessageSender", fields: [senderId], references: [id])
-  receiver User?    @relation("MessageReceiver", fields: [receiverId], references: [id])
+  chat     Chat  @relation(fields: [chatId], references: [id])
+  sender   User  @relation("MessageSender", fields: [senderId], references: [id])
+  receiver User? @relation("MessageReceiver", fields: [receiverId], references: [id])
 
   @@map("messages")
 }
@@ -282,19 +283,19 @@ model Notification {
 }
 
 model Knowledge {
-  id          String   @id @default(cuid())
-  title       String
-  content     String
-  category    String?
-  tags        String[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id        String   @id @default(cuid())
+  title     String
+  content   String
+  category  String?
+  tags      String[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   // Foreign Keys
   authorId String
 
   // Relations
-  author  User                @relation("KnowledgeCreator", fields: [authorId], references: [id])
+  author   User               @relation("KnowledgeCreator", fields: [authorId], references: [id])
   comments KnowledgeComment[]
 
   @@map("knowledge")
@@ -312,7 +313,7 @@ model KnowledgeComment {
 
   // Relations
   knowledge Knowledge @relation(fields: [knowledgeId], references: [id])
-  author    User       @relation(fields: [authorId], references: [id])
+  author    User      @relation(fields: [authorId], references: [id])
 
   @@map("knowledge_comments")
 }
